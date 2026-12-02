@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="hi" class="h-full text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python Modular Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } }</script>
+  <style>
+    * { box-sizing: border-box; }
+    body { background: radial-gradient(circle at 20% 20%, #1e1b4b 0%, #0f172a 45%, #020617 100%); }
+    .glass { background: rgba(36, 53, 209, .17); backdrop-filter: blur(12px); border: 1px solid rgba(129, 140, 248, .35); }
+    .calc-shell { width: min(100%, 520px); margin: auto; }
+    .k-btn { min-height: 52px; padding: .65rem 0; border-radius: .75rem; background: rgba(216, 131, 21, .7); border: 1px solid #000; font: 600 clamp(1rem, 3vw, 1.15rem) 'JetBrains Mono', monospace; transition: .15s; }
+    .k-btn:hover { background: rgba(206, 19, 97, .9); } .k-btn:active { transform: scale(.95); }
+    .hex-btn { padding: .55rem 0; border-radius: .6rem; background: rgba(228, 127, 202, .6); border: 1px solid #000; color: #070506e3; font: 700 .95rem 'JetBrains Mono', monospace; }
+    .hex-btn:hover { background: rgba(219, 216, 47, .62); }
+    .choice { min-height: 105px; }
+    .pick { width: 100%; min-width: 0; padding: .75rem; border-radius: .8rem; color: #e2e8f0; background: #0f172a; border: 1px solid #475569; outline: none; }
+    @media (max-width: 380px) { .choice { min-height: 90px; padding: .7rem; } .k-btn { min-height: 46px; } }
+  </style>
+</head>
+<body class="min-h-screen font-sans flex flex-col justify-between">
+  <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-50 py-3 px-6">
+    <div class="max-w-4xl mx-auto flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center font-black text-xl">∑</div>
+      <h1 class="text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-400">KAPPU'S CALCULATOR</h1>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-4xl mx-auto p-3 sm:p-6 flex flex-col justify-center">
+    <section id="stage-categories" class="calc-shell glass rounded-3xl p-4 sm:p-6 shadow-2xl space-y-5">
+      <h1 class="text-center text-xl sm:text-2xl font-extrabold">SELECT CATEGORY</h1>
+      <div id="categories-grid" class="grid grid-cols-2 gap-3"></div>
+    </section>
+
+    <section id="stage-operations" class="hidden space-y-6">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <button onclick="app.sub ? app.setCat(app.cat) : app.nav('categories')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-sm">← Back</button>
+        <span id="sub-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase border"></span>
+      </div>
+      <div class="text-center">
+        <h2 id="sub-title" class="text-xl font-bold"></h2>
+        <p id="sub-desc" class="text-slate-400 text-xs mt-1"></p>
+      </div>
+      <div id="ops-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </section>
+
+    <section id="stage-workspace" class="hidden calc-shell space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="app.nav('categories')" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-xs">← Categories</button>
+        <span id="op-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-right"></span>
+      </div>
+      <div class="glass rounded-3xl p-4 sm:p-5 shadow-2xl space-y-4">
+        <div id="sub-pick-wrap" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">DIMENSION</label>
+          <select id="sub-pick" class="pick" onchange="app.setSub(this.value)"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">OPERATION</label>
+          <select id="op-pick" class="pick" onchange="app.setOp(+this.value)"></select>
+        </div>
+        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex justify-between text-xs text-slate-400 font-mono"><span id="formula-lbl"></span><span>Tap field or [Next ⇥]</span></div>
+          <div id="inputs-box" class="space-y-2"></div>
+          <div class="pt-2 border-t border-slate-800 flex flex-col gap-1">
+            <span class="text-[11px] font-bold text-slate-400 uppercase">Answer (=)</span>
+            <span id="res-disp" class="font-mono text-base sm:text-lg font-extrabold text-emerald-400 break-words leading-snug">0</span>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div id="mode-selector" class="hidden grid gap-1.5 pb-1"></div>
+          <div class="grid grid-cols-4 gap-2 text-sm font-bold">
+            <button onclick="app.clear()" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30">CLEAR</button>
+            <button onclick="app.del()" class="py-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30">⌫</button>
+            <button onclick="app.sign()" class="py-2.5 rounded-xl bg-green-800 text-dark black-500 border border-slate-700">±</button>
+            <button onclick="app.next()" class="py-2.5 rounded-xl bg-indigo-600/30 text-indigo-200 border border-indigo-500/40">Next ⇥</button>
+          </div>
+          <div id="hex-pad" class="hidden grid grid-cols-6 gap-1.5"></div>
+          <div id="numpad" class="grid grid-cols-3 gap-2"></div>
+          <button onclick="app.calc()" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 font-bold shadow-lg active:scale-[0.98] transition">Calculate via Python ➔</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const IN_2 = ['Number 1 (a)', 'Number 2 (b)'], IN_L2 = ['Val 1 (1/0)', 'Val 2 (1/0)'], IN_B2 = ['Int 1 (a)', 'Int 2 (b)'], IN_SH = ['Value (a)', 'Bits (b)'], IN_RH = ['Radius (r)', 'Height (h)'];
+    const DATA = {
+      arithmetic: {
+        name: "1. Arithmetic", icon: "±", desc: "Add, Sub, Mul, Div, Mod, Power", color: "text-blue-400 bg-blue-500/20 border-blue-500/30",
+        ops: [
+          { id: 'add', n: 'Addition', s: '+', in: IN_2 }, { id: 'sub', n: 'Subtraction', s: '-', in: IN_2 }, { id: 'mul', n: 'Multiplication', s: '×', in: IN_2 },
+          { id: 'div', n: 'Division', s: '÷', in: ['Numerator (a)', 'Denominator (b)'] }, { id: 'mod', n: 'Modulo (%)', s: '%', in: ['Dividend (a)', 'Divisor (b)'] }, { id: 'pow', n: 'Power (a^b)', s: '^', in: ['Base (a)', 'Exponent (b)'] }
+        ]
+      },
+      logical: {
+        name: "2. Logical", icon: "∧", desc: "AND, OR, NOT, XOR", color: "text-purple-400 bg-purple-500/20 border-purple-500/30",
+        ops: [
+          { id: 'and', n: 'Logical AND', s: 'AND', in: IN_L2 }, { id: 'or', n: 'Logical OR', s: 'OR', in: IN_L2 },
+          { id: 'not', n: 'Logical NOT', s: 'NOT', in: ['Value (1/0)'] }, { id: 'xor', n: 'Logical XOR', s: 'XOR', in: IN_L2 }
+        ]
+      },
+      bitwise: {
+        name: "3. Bitwise", icon: "&", desc: "Binary AND, OR, XOR, NOT, Shifts", color: "text-pink-400 bg-pink-500/20 border-pink-500/30",
+        ops: [
+          { id: 'band', n: 'Bitwise AND (&)', s: '&', in: IN_B2 }, { id: 'bor', n: 'Bitwise OR (|)', s: '|', in: IN_B2 }, { id: 'bxor', n: 'Bitwise XOR (^)', s: '^', in: IN_B2 },
+          { id: 'bnot', n: 'Bitwise NOT (~)', s: '~', in: ['Integer (a)'] }, { id: 'lshift', n: 'Left Shift (<<)', s: '<<', in: IN_SH }, { id: 'rshift', n: 'Right Shift (>>)', s: '>>', in: IN_SH }
+        ]
+      },
+      mensuration: {
+        name: "4. Mensuration", icon: "📐", desc: "2D Shapes (Area/Perim) & 3D Shapes (Vol/TSA/CSA)", color: "text-emerald-400 bg-emerald-500/20 border-emerald-500/30",
+        subgroups: {
+          d2: {
+            name: "2D Shapes (Area & Perimeter)", icon: "◻️", desc: "Circle, Rectangle, Square, Triangle",
+            ops: [
+              { id: 'circle_2d', n: 'Circle', s: 'πr² / 2πr', in: ['Radius (r)'], modes: [{ id: 'circle_area', label: 'Area', s: 'πr²' }, { id: 'circle_perim', label: 'Perimeter', s: '2πr' }] },
+              { id: 'rect_2d', n: 'Rectangle', s: 'l×w / 2(l+w)', in: ['Length (l)', 'Width (w)'], modes: [{ id: 'rect_area', label: 'Area', s: 'l × w' }, { id: 'rect_perim', label: 'Perimeter', s: '2(l + w)' }] },
+              { id: 'sq_2d', n: 'Square', s: 's² / 4s', in: ['Side (s)'], modes: [{ id: 'sq_area', label: 'Area', s: 's²' }, { id: 'sq_perim', label: 'Perimeter', s: '4s' }] },
+              { id: 'tri_area', n: 'Triangle', s: '½×b×h / a+b+c', in: ['Base (b)', 'Height (h)'], modes: [{ id: 'tri_area', label: 'Area', s: '½ × b × h' }, { id: 'tri_perim', label: 'Perimeter (Equi)', s: '3 × Side (a)', in: ['Side (a)'] }] }
+            ]
+          },
+          d3: {
+            name: "3D Shapes (Volume, TSA & CSA)", icon: "🧊", desc: "Cube, Cylinder, Sphere, Cone",
+            ops: [
+              { id: 'cube_3d', n: 'Cube', s: 's³ / 6s² / 4s²', in: ['Side (s)'], modes: [{ id: 'cube_vol', label: 'Volume', s: 's³' }, { id: 'cube_tsa', label: 'TSA', s: '6s²' }, { id: 'cube_csa', label: 'CSA / LSA', s: '4s²' }] },
+              { id: 'cyl_3d', n: 'Cylinder', s: 'πr²h / 2πr(r+h)', in: IN_RH, modes: [{ id: 'cyl_vol', label: 'Volume', s: 'πr²h' }, { id: 'cyl_tsa', label: 'TSA', s: '2πr(r + h)' }, { id: 'cyl_csa', label: 'CSA', s: '2πrh' }] },
+              { id: 'sphere_3d', n: 'Sphere', s: '4/3πr³ / 4πr²', in: ['Radius (r)'], modes: [{ id: 'sphere_vol', label: 'Volume', s: '4/3 πr³' }, { id: 'sphere_tsa', label: 'Surface Area', s: '4πr²' }] },
+              { id: 'cone_3d', n: 'Cone', s: '⅓πr²h / πr(r+l)', in: IN_RH, modes: [{ id: 'cone_vol', label: 'Volume', s: '⅓ πr²h' }, { id: 'cone_tsa', label: 'TSA', s: 'πr(r + l)' }, { id: 'cone_csa', label: 'CSA', s: 'πrl' }] }
+            ]
+          }
+        }
+      },
+      numsys: {
+        name: "5. Number System", icon: "01", desc: "Decimal, Binary, Octal, Hex Conversions", color: "text-amber-400 bg-amber-500/20 border-amber-500/30",
+        ops: [
+          { id: 'dec_all', n: 'Decimal → Bin/Oct/Hex', s: 'Base 10', in: ['Decimal Number (0-9)'], modes: [{ id: 'dec_bin', label: 'To Binary', s: 'Dec → Bin (Base 2)' }, { id: 'dec_oct', label: 'To Octal', s: 'Dec → Oct (Base 8)' }, { id: 'dec_hex', label: 'To Hex', s: 'Dec → Hex (Base 16)' }] },
+          { id: 'bin_dec', n: 'Binary → Dec/Oct/Hex', s: 'Base 2', in: ['Binary Digits (0, 1)'], modes: [{ id: 'bin_dec', label: 'To Decimal', s: 'Bin → Dec (Base 10)' }, { id: 'bin_oct', label: 'To Octal', s: 'Bin → Oct (Base 8)' }, { id: 'bin_hex', label: 'To Hex', s: 'Bin → Hex (Base 16)' }] },
+          { id: 'oct_dec', n: 'Octal → Dec/Bin/Hex', s: 'Base 8', in: ['Octal Digits (0-7)'], modes: [{ id: 'oct_dec', label: 'To Decimal', s: 'Oct → Dec (Base 10)' }, { id: 'oct_bin', label: 'To Binary', s: 'Oct → Bin (Base 2)' }, { id: 'oct_hex', label: 'To Hex', s: 'Oct → Hex (Base 16)' }] },
+          { id: 'hex_dec', n: 'Hex → Dec/Bin/Oct', s: 'Base 16', in: ['Hex Value (0-9, A-F)'], hex: true, modes: [{ id: 'hex_dec', label: 'To Decimal', s: 'Hex → Dec (Base 10)' }, { id: 'hex_bin', label: 'To Binary', s: 'Hex → Bin (Base 2)' }, { id: 'hex_oct', label: 'To Octal', s: 'Hex → Oct (Base 8)' }] }
+        ]
+      }
+    };
+    const app = {
+      cat: null, sub: null, op: null, mIdx: 0, vals: ['', ''], idx: 0,
+      curMode() { return this.op?.modes?.[this.mIdx] || null; },
+      curIn() { return this.curMode()?.in || this.op.in; },
+
+      init() {
+        $('categories-grid').innerHTML = Object.entries(DATA).map(([k, v]) => `
+          <button onclick="app.setCat('${k}')" class="choice glass rounded-2xl p-3 sm:p-4 text-left hover:-translate-y-1 transition group">
+            <div class="w-9 h-9 rounded-xl ${v.color} border flex items-center justify-center text-lg font-bold mb-2">${v.icon}</div>
+            <h3 class="text-sm sm:text-base font-bold group-hover:text-cyan-400">${v.name}</h3>
+            <p class="text-slate-400 text-[10px] sm:text-xs mt-1 leading-snug">${v.desc}</p>
+          </button>`).join('');
+        $('hex-pad').innerHTML = ['A','B','C','D','E','F'].map(k => `<button onclick="app.key('${k}')" class="hex-btn">${k}</button>`).join('');
+        $('numpad').innerHTML = ['7','8','9','4','5','6','1','2','3','.','0','00'].map(k => `<button onclick="app.key('${k}')" class="k-btn">${k}</button>`).join('');
+      },
+
+      nav(stage) { ['categories', 'operations', 'workspace'].forEach(s => $(`stage-${s}`).classList.toggle('hidden', s !== stage)); },
+
+      setCat(k) {
+        this.cat = k; this.sub = null;
+        const d = DATA[k];
+        $('sub-pick-wrap').classList.toggle('hidden', !d.subgroups);
+        if (d.subgroups) {
+          $('sub-pick').innerHTML = Object.entries(d.subgroups).map(([key, val]) => `<option value="${key}">${val.name}</option>`).join('');
+          this.sub = Object.keys(d.subgroups)[0];
+        }
+        this.loadOps();
+        this.nav('workspace');
+      },
+
+      setSub(sk) { this.sub = sk; this.loadOps(); },
+
+      loadOps() {
+        const d = DATA[this.cat];
+        const ops = this.sub ? d.subgroups[this.sub].ops : d.ops;
+        $('op-pick').innerHTML = ops.map((o, i) => `<option value="${i}">${o.n}</option>`).join('');
+        this.setOp(0);
+      },
+
+      setOp(i) {
+        const d = DATA[this.cat];
+        const ops = this.sub ? d.subgroups[this.sub].ops : d.ops;
+        this.op = ops[i];
+        this.mIdx = 0; this.vals = ['', '']; this.idx = 0;
+        $('op-pick').value = i;
+        $('res-disp').innerText = '0';
+        $('hex-pad').classList.toggle('hidden', !this.op.hex);
+        this.updateWorkspace();
+      },
+
+      setMode(m) { this.mIdx = m; if (this.idx >= this.curIn().length) this.idx = 0; this.updateWorkspace(); },
+
+      updateWorkspace() {
+        const box = $('mode-selector'), m = this.curMode();
+        box.classList.toggle('hidden', !this.op.modes);
+        if (this.op.modes) {
+          box.style.gridTemplateColumns = `repeat(${this.op.modes.length}, minmax(0, 1fr))`;
+          box.innerHTML = this.op.modes.map((x, idx) => `<button onclick="app.setMode(${idx})" class="py-2 px-1.5 rounded-xl text-xs font-bold border transition ${this.mIdx === idx ? 'bg-cyan-500/30 border-cyan-400 text-cyan-200 shadow-sm' : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-slate-200'}">${x.label}</button>`).join('');
+        }
+        $('op-badge').innerText = `${this.cat.toUpperCase()} : ${this.op.n}${m ? ` (${m.label})` : ''}`;
+        $('formula-lbl').innerText = `Formula: ${m ? m.s : this.op.s}`;
+        this.renderInputs();
+      },
+
+      renderInputs() {
+        $('inputs-box').innerHTML = this.curIn().map((lbl, i) => `
+          <div onclick="app.idx=${i};app.renderInputs()" class="p-2.5 rounded-xl border cursor-pointer transition ${this.idx===i ? 'bg-slate-900 border-indigo-500' : 'bg-slate-900/40 border-slate-800'}">
+            <div class="text-[11px] text-slate-400 flex justify-between font-mono"><span>${lbl}</span><span class="text-indigo-400 font-bold ${this.idx===i?'':'hidden'}">ACTIVE</span></div>
+            <div class="text-lg font-mono font-semibold truncate">${this.vals[i] || '<span class="text-slate-600">0</span>'}</div>
+          </div>`).join('');
+      },
+
+      key(c) { let v = this.vals[this.idx]; if ((c !== '.' || !v.includes('.')) && v.length <= 16) { this.vals[this.idx] = v + c; this.renderInputs(); } },
+      del() { this.vals[this.idx] = this.vals[this.idx].slice(0, -1); this.renderInputs(); },
+      clear() { this.vals = ['', '']; $('res-disp').innerText = '0'; this.renderInputs(); },
+      sign() { let v = this.vals[this.idx]; if (v) { this.vals[this.idx] = v.startsWith('-') ? v.slice(1) : '-' + v; this.renderInputs(); } },
+      next() { if (this.curIn().length > 1) { this.idx = (this.idx + 1) % this.curIn().length; this.renderInputs(); } },
+
+      async calc() {
+        $('res-disp').innerText = '...';
+        try {
+          const r = await fetch('/calculate', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ operation: this.curMode()?.id || this.op.id, parent_operation: this.op.id, a: this.vals[0] || '0', b: this.vals[1] || '0' })
+          });
+          $('res-disp').innerText = (await r.json()).result;
+        } catch { $('res-disp').innerText = 'Server Offline!'; }
+      }
+    };
+    app.init();
+  </script>
+</body>
+</html>
